@@ -42,20 +42,34 @@ jobs:
             msgfmt --check --check-format --output-file=/dev/null "$catalog"
           done
 
-      - name: Build installable plugin archive
+      - name: Build and validate installable plugin archive
+        id: package
         shell: bash
         run: |
           set -euo pipefail
+
           package_root="$RUNNER_TEMP/phonebg-package"
           mkdir -p "$package_root/phonebg"
+
+          version="$(php -r 'define("GLPI_ROOT", getcwd()); require "setup.php"; echo PLUGIN_PHONEBG_VERSION;')"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid plugin version: $version"
+            exit 1
+          fi
+
+          archive_path="$package_root/phonebg-$version.zip"
           git archive "$GITHUB_SHA" | tar -x -C "$package_root/phonebg"
-          cd "$package_root"
-          zip -q -r phonebg-ci.zip phonebg \
-            -x 'phonebg/.github/*' \
-            'phonebg/tests/*' \
-            'phonebg/.phpunit.xml' \
-            'phonebg/.php-cs-fixer.dist.php'
-          unzip -Z1 phonebg-ci.zip > archive-files.txt
+
+          (
+            cd "$package_root"
+            zip -q -r "$archive_path" phonebg \
+              -x 'phonebg/.github/*' \
+              'phonebg/tests/*' \
+              'phonebg/.phpunit.xml' \
+              'phonebg/.php-cs-fixer.dist.php'
+          )
+
+          unzip -Z1 "$archive_path" > "$package_root/archive-files.txt"
           for required in \
             phonebg/setup.php \
             phonebg/hook.php \
@@ -66,9 +80,47 @@ jobs:
             phonebg/templates/config_form.html.twig \
             phonebg/templates/phone_tab.html.twig \
             phonebg/fonts/DejaVuSans.ttf; do
-            grep --fixed-strings --line-regexp --quiet "$required" archive-files.txt
+            grep --fixed-strings --line-regexp --quiet "$required" "$package_root/archive-files.txt"
           done
-          if grep --extended-regexp --quiet '^phonebg/(\.github|tests)/' archive-files.txt; then
-            echo 'Development files must not be included in the plugin archive.'
+
+          if grep --extended-regexp --quiet '^phonebg/(\.github|tests)/' "$package_root/archive-files.txt"; then
+            echo 'Development directories must not be included in the plugin archive.'
             exit 1
           fi
+
+          for forbidden in phonebg/.phpunit.xml phonebg/.php-cs-fixer.dist.php; do
+            if grep --fixed-strings --line-regexp --quiet "$forbidden" "$package_root/archive-files.txt"; then
+              echo "Development file must not be included: $forbidden"
+              exit 1
+            fi
+          done
+
+          sha256="$(sha256sum "$archive_path" | cut -d ' ' -f 1)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "archive_path=$archive_path" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload installable plugin ZIP
+        id: upload-deliverable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ steps.package.outputs.archive_path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish deliverable link in workflow summary
+        shell: bash
+        env:
+          ARTIFACT_URL: ${{ steps.upload-deliverable.outputs.artifact-url }}
+          PACKAGE_VERSION: ${{ steps.package.outputs.version }}
+          PACKAGE_SHA256: ${{ steps.package.outputs.sha256 }}
+        run: |
+          {
+            printf '%s\n' "## Phone Background deliverable"
+            printf '\n'
+            printf '%s\n' "- File: phonebg-$PACKAGE_VERSION.zip"
+            printf '%s\n' "- [Download installable plugin ZIP]($ARTIFACT_URL)"
+            printf '%s\n' "- SHA-256: $PACKAGE_SHA256"
+            printf '%s\n' "- Retention: 90 days"
+          } >> "$GITHUB_STEP_SUMMARY"

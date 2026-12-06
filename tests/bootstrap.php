@@ -6,9 +6,8 @@ if (!defined('GLPI_ROOT')) {
     define('GLPI_ROOT', dirname(__DIR__));
 }
 
-if (!defined('PLUGIN_PHONEBG_VERSION')) {
-    define('PLUGIN_PHONEBG_VERSION', '1.6.4');
-}
+// Load plugin metadata so tests always use the actual declared runtime version.
+require_once dirname(__DIR__) . '/setup.php';
 
 $testRoot = sys_get_temp_dir() . '/phonebg-tests-' . getmypid();
 $pluginParent = $testRoot . '/plugins';

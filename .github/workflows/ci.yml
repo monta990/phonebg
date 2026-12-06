@@ -22,6 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Test the declared minimum PHP runtime and every supported minor release.
           - php: '8.2'
             phpunit: '11'
           - php: '8.3'
@@ -29,6 +30,8 @@ jobs:
           - php: '8.4'
             phpunit: '12'
           - php: '8.5'
+            phpunit: '12'
+          - php: '8.6'
             phpunit: '12'
     steps:
       - name: Checkout
@@ -52,30 +55,3 @@ jobs:
 
       - name: Run unit tests
         run: phpunit --display-deprecations --configuration .phpunit.xml
-
-  php-8-6-nightly:
-    name: PHP 8.6 nightly (experimental)
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up PHP 8.6 nightly
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
-        with:
-          php-version: '8.6'
-          extensions: curl, gd, mbstring, zip
-          tools: phpunit:12
-          coverage: none
-
-      - name: Validate PHP syntax
-        shell: bash
-        run: |
-          set -euo pipefail
-          while IFS= read -r -d '' file; do
-            php -l "$file"
-          done < <(find . -type f -name '*.php' -not -path './.git/*' -print0)
-
-      - name: Run unit tests
-        run: phpunit --configuration .phpunit.xml

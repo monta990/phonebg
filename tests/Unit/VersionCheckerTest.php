@@ -20,14 +20,14 @@ final class VersionCheckerTest extends TestCase
     public function testCachedStatusDetectsNewerStableVersion(): void
     {
         $this->writeCache([
-            'latest_version' => 'v1.6.5',
+            'latest_version' => 'v' . $this->nextPatchVersion(),
             'checked_at' => time(),
         ]);
 
         $status = VersionChecker::getStatus();
 
-        self::assertSame('1.6.4', $status['current_version']);
-        self::assertSame('1.6.5', $status['latest_version']);
+        self::assertSame(VersionChecker::CURRENT_VERSION, $status['current_version']);
+        self::assertSame($this->nextPatchVersion(), $status['latest_version']);
         self::assertTrue($status['update_available']);
         self::assertTrue($status['from_cache']);
         self::assertTrue($status['github_available']);
@@ -36,13 +36,13 @@ final class VersionCheckerTest extends TestCase
     public function testCachedStatusDoesNotOfferUpdateForSameVersion(): void
     {
         $this->writeCache([
-            'latest_version' => '1.6.4',
+            'latest_version' => VersionChecker::CURRENT_VERSION,
             'checked_at' => time(),
         ]);
 
         $status = VersionChecker::getStatus();
 
-        self::assertSame('1.6.4', $status['latest_version']);
+        self::assertSame(VersionChecker::CURRENT_VERSION, $status['latest_version']);
         self::assertFalse($status['update_available']);
         self::assertTrue($status['from_cache']);
     }
@@ -56,6 +56,17 @@ final class VersionCheckerTest extends TestCase
         self::assertNull($status['latest_version']);
         self::assertFalse($status['update_available']);
         self::assertTrue($status['from_cache']);
+    }
+
+    private function nextPatchVersion(): string
+    {
+        $parts = explode('.', VersionChecker::CURRENT_VERSION);
+
+        self::assertCount(3, $parts);
+
+        $parts[2] = (string) ((int) $parts[2] + 1);
+
+        return implode('.', $parts);
     }
 
     private function writeCache(array $data): void

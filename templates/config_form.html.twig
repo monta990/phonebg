@@ -80,15 +80,27 @@
             <span class="badge bg-yellow-lt">
                <i class="ti ti-alert-triangle me-1"></i>{{ __('GitHub unavailable', 'phonebg') }}
             </span>
+            <a class="btn btn-sm btn-outline-warning ms-auto"
+               href="{{ version_status.releases_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
+               <i class="ti ti-external-link me-1"></i>{{ __('Releases', 'phonebg') }}
+            </a>
          {% elseif version_status.update_available %}
-            <span class="badge bg-yellow-lt">
+            <a class="btn btn-sm btn-warning ms-auto"
+               href="{{ version_status.releases_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
                <i class="ti ti-download me-1"></i>{{ __('Update available', 'phonebg') }}
-            </span>
+            </a>
+         {% else %}
+            <a class="btn btn-sm btn-outline-warning ms-auto"
+               href="{{ version_status.releases_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
+               <i class="ti ti-external-link me-1"></i>{{ __('Releases', 'phonebg') }}
+            </a>
          {% endif %}
-
-         <a class="btn btn-sm btn-outline-warning ms-auto" href="{{ version_status.releases_url }}" target="_blank" rel="noopener noreferrer">
-            <i class="ti ti-external-link me-1"></i>{{ __('Releases', 'phonebg') }}
-         </a>
       </div>
    </div>
 

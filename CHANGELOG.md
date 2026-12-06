@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.5] — 2026-12-06
+
+### Fixed
+
+- **Manual update links.** The update-available control opens the plugin's GitHub Releases page in a new tab. The Releases link remains available when the installed version is current or the server cannot reach the GitHub API.
+
+---
+
 ## [1.6.4] — 2026-10-13
 
 ### Fixed

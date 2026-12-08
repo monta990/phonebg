@@ -78,7 +78,7 @@ class Phone extends \CommonGLPI {
          ),
          'download_url'     => $downloadUrl,
          'send_url'         => $sendUrl,
-         'js_url'           => Paths::webDir() . '/asset/phonebg.js',
+         'js_tag'           => Paths::scriptTag(),
          'preview_url'      => $previewUrl,
          'modal_id'         => 'pb-preview-modal-' . $phoneId,
          'has_assigned_user' => $assignedUserId > 0,

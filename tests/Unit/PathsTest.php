@@ -16,6 +16,11 @@ final class PathsTest extends TestCase
         self::assertSame('/glpi/plugins/phonebg/background', Paths::backgroundUrl());
     }
 
+    public function testReturnsPluginWebDirectoryRelativeToRootDocument(): void
+    {
+        self::assertSame('/plugins/phonebg', Paths::webDirRelative());
+    }
+
     public function testResolvesPluginAndDataDirectories(): void
     {
         self::assertSame($GLOBALS['PHONEBG_TEST_PLUGIN_DIR'], Paths::pluginDir());

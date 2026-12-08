@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.6] — 2026-12-08
+
+### Fixed
+
+- **Content Security Policy compatibility.** The configuration and Phone tabs now load plugin JavaScript through GLPI's `Html::script()` helper, which adds the per-response CSP nonce on releases that enforce CSP while preserving compatibility with earlier GLPI 11 releases.
+- **CSP compatibility declaration.** Added the strictly boolean `csp_compliant => true` declaration after removing the remaining unnonced script tags and checking plugin PHP, Twig and JavaScript for blocked CSP patterns.
+- **Regression validation.** Plugin validation now checks inline event attributes, dynamically generated handlers, deprecated GLPI handler options, `javascript:` URLs, unnonced script elements and dynamic script creation.
+
+---
+
 ## [1.6.5] — 2026-12-06
 
 ### Fixed

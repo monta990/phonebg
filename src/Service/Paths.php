@@ -20,6 +20,38 @@ class Paths {
    }
 
    /**
+    * Return the plugin web directory relative to GLPI's root document.
+    *
+    * Html::script() adds root_doc itself, so passing webDir() directly would
+    * duplicate the GLPI path prefix on installations in a subdirectory.
+    */
+   public static function webDirRelative(): string
+   {
+      $webDir = self::webDir();
+      global $CFG_GLPI;
+      $rootDoc = rtrim((string) ($CFG_GLPI['root_doc'] ?? ''), '/');
+
+      if ($rootDoc !== '' && str_starts_with($webDir, $rootDoc . '/')) {
+         return substr($webDir, strlen($rootDoc));
+      }
+
+      return $webDir;
+   }
+
+   /**
+    * Generate the plugin JavaScript tag through GLPI's CSP-aware helper.
+    *
+    * GLPI adds the response nonce automatically on versions that enforce CSP.
+    * The helper also exists on older GLPI 11 releases where CSP is unavailable.
+    */
+   public static function scriptTag(): string
+   {
+      $scriptUrl = rtrim(self::webDirRelative(), '/') . '/asset/phonebg.js';
+
+      return \Html::script($scriptUrl, [], false);
+   }
+
+   /**
     * Physical plugin directory (plugins/ or marketplace/)
     */
    public static function pluginDir(): string

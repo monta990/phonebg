@@ -712,7 +712,7 @@ final class PhonebgController extends AbstractController
          'has_email_config' => $has_email_config,
          'btn_tooltip' => $button_tooltip,
          'version_status' => $version_status,
-         'js_url' => Paths::webDir() . '/asset/phonebg.js',
+         'js_tag' => Paths::scriptTag(),
       ]);
       \Html::footer();
 

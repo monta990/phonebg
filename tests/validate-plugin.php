@@ -99,6 +99,76 @@ foreach ($iterator as $file) {
     }
 }
 
+
+// Keep the GLPI pages compatible with CSP before declaring csp_compliant.
+$setupContents = file_get_contents($root . '/setup.php');
+if (!is_string($setupContents)
+    || preg_match('~["\x27]csp_compliant["\x27]\s*=>\s*true\b~', $setupContents) !== 1) {
+    $errors[] = 'setup.php must declare csp_compliant as the boolean true value.';
+}
+
+$cspFiles = [];
+foreach (['setup.php', 'hook.php'] as $relativePath) {
+    $cspFiles[$relativePath] = $root . '/' . $relativePath;
+}
+
+foreach (['src', 'templates', 'js'] as $directory) {
+    $directoryPath = $root . '/' . $directory;
+    if (!is_dir($directoryPath)) {
+        continue;
+    }
+
+    $cspIterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directoryPath, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($cspIterator as $file) {
+        if ($file->isFile() && in_array($file->getExtension(), ['php', 'twig', 'js'], true)) {
+            $cspFiles[substr($file->getPathname(), strlen($root) + 1)] = $file->getPathname();
+        }
+    }
+}
+
+$cspChecks = [
+    'inline event handler attribute' => '~<[a-z][^>]*\bon[a-z][a-z0-9_-]*\s*=\s*["\x27]~i',
+    'dynamically generated event handler' => '~(?:setAttribute|setAttributeNS|\.attr)\s*\(\s*(["\x27])on[a-z0-9_-]+\1~i',
+    'deprecated or handler-generating GLPI option' => '~\b(?:on_change|onclick|confirmaction)\b|Html::(?:addConfirmationOnAction|getConfirmationOnActionScript|link)\s*\(~i',
+    'javascript URL' => '~javascript\s*:~i',
+    'jQuery globalEval' => '~\$\s*\.globalEval\s*\(~i',
+];
+
+foreach ($cspFiles as $relativePath => $absolutePath) {
+    $contents = file_get_contents($absolutePath);
+    if (!is_string($contents)) {
+        $errors[] = 'Unable to read CSP validation target: ' . $relativePath;
+        continue;
+    }
+
+    foreach ($cspChecks as $description => $pattern) {
+        if (preg_match($pattern, $contents) === 1) {
+            $errors[] = sprintf('CSP check failed (%s) in %s.', $description, $relativePath);
+        }
+    }
+
+    if (preg_match_all('~<script\b([^>]*)>~i', $contents, $scriptTags) > 0) {
+        foreach ($scriptTags[1] as $attributes) {
+            if (preg_match('~\bnonce\s*=\s*(?:"\{\{\s*csp_nonce\(\)\s*\}\}"|\x27\{\{\s*csp_nonce\(\)\s*\}\}\x27)~i', $attributes) !== 1) {
+                $errors[] = 'Script element without csp_nonce() in ' . $relativePath . '.';
+            }
+        }
+    }
+
+    if (preg_match('~document\.createElement\s*\(\s*(["\x27])script\1\s*\)~i', $contents) === 1) {
+        $errors[] = 'Dynamic script elements require CFG_GLPI.csp_nonce in ' . $relativePath . '.';
+    }
+}
+
+foreach (['templates/config_form.html.twig', 'templates/phone_tab.html.twig'] as $templatePath) {
+    $templateContents = file_get_contents($root . '/' . $templatePath);
+    if (!is_string($templateContents) || !str_contains($templateContents, '{{ js_tag|raw }}')) {
+        $errors[] = $templatePath . ' must render the CSP-aware script tag from GLPI.';
+    }
+}
+
 if ($errors !== []) {
     foreach ($errors as $error) {
         fwrite(STDERR, '[FAIL] ' . $error . PHP_EOL);

@@ -9,7 +9,7 @@ if (!defined('GLPI_ROOT')) {
    die('Direct access not allowed');
 }
 
-define('PLUGIN_PHONEBG_VERSION', '1.6.5');
+define('PLUGIN_PHONEBG_VERSION', '1.6.6');
 define('PLUGIN_PHONEBG_MIN_GLPI_VERSION', '11.0.0');
 define('PLUGIN_PHONEBG_MAX_GLPI_VERSION', '13.0.0');
 
@@ -29,6 +29,7 @@ function plugin_version_phonebg(): array
       'author'     => 'Edwin Elias Alvarez',
       'homepage'   => 'https://github.com/monta990/phonebg',
       'license'    => 'GPLv3+',
+      'csp_compliant' => true,
       'requirements' => [
          'glpi' => [
             'min' => PLUGIN_PHONEBG_MIN_GLPI_VERSION,
